@@ -2,16 +2,42 @@
   <section ref="track" class="track">
     <div v-if="!gone" class="curtain" :class="{ opened: drag >= 1 }" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up">
       <canvas ref="curtainRef" class="cv"></canvas>
-      <div class="tie" :style="{ opacity: Math.max(0, 1 - drag * 1.12) }">
-        <svg viewBox="0 0 400 200" aria-hidden="true">
-          <g fill="none" stroke="#e3b84b" stroke-width="7" stroke-linecap="round">
-            <path :d="`M-900 70 Q80 130 200 100 Q320 130 1300 70`" />
-            <path :d="`M200 100 C${130 - drag * 60} 40 ${80 - drag * 80} 140 200 100 C${320 + drag * 80} 140 ${270 + drag * 60} 40 200 100`" />
-            <path :d="`M196 104 Q180 150 ${165 - drag * 60} 185 M204 104 Q220 150 ${235 + drag * 60} 185`" />
+      <div class="tie-wrap" :style="{ opacity: Math.max(0, 1 - drag * 1.12), transform: `translate(-50%, -50%) translateY(${drag * 30}px)` }">
+        <svg class="knot-svg" viewBox="0 0 1100 360" aria-hidden="true">
+          <defs>
+            <linearGradient id="goldCord" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#8b5e14" /><stop offset=".3" stop-color="#e3b84b" /><stop offset=".5" stop-color="#fff4c8" /><stop offset=".75" stop-color="#dfa936" /><stop offset="1" stop-color="#8b5e14" />
+            </linearGradient>
+            <linearGradient id="cordShadow" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#fff6cf" /><stop offset=".5" stop-color="#d4a02e" /><stop offset="1" stop-color="#6f470c" />
+            </linearGradient>
+            <radialGradient id="beadSphere" cx=".35" cy=".28" r=".7">
+              <stop offset="0" stop-color="#fffbe0" /><stop offset=".45" stop-color="#e5b842" /><stop offset=".82" stop-color="#9e6d16" /><stop offset="1" stop-color="#5a3a07" />
+            </radialGradient>
+          </defs>
+          <ellipse cx="550" :cy="150 + drag * 18" rx="150" ry="20" fill="rgba(0,0,0,.35)" />
+          <template v-for="(r, i) in knot.ropes" :key="i">
+            <path :d="r.d" fill="none" stroke="#4a2f06" :stroke-width="r.w + 3" stroke-linecap="round" opacity=".5" />
+            <path :d="r.d" fill="none" stroke="url(#goldCord)" :stroke-width="r.w" stroke-linecap="round" />
+            <path :d="r.d" fill="none" stroke="#5a3808" :stroke-width="r.w" stroke-linecap="round" stroke-dasharray="1.6 5" opacity=".45" />
+            <path :d="r.d" fill="none" stroke="#fff3c4" stroke-width="1.2" stroke-linecap="round" opacity=".55" transform="translate(0 -1.5)" />
+          </template>
+          <g :transform="`translate(550 ${knot.c}) scale(${Math.max(0.8, 1 - drag * 0.15)} ${1 + drag * 0.2})`">
+            <rect x="-16" y="-14" width="32" height="28" rx="12" fill="url(#cordShadow)" stroke="#fff5ca" stroke-width="1.2" />
+            <path d="M-12 -4 Q0 4 12 -4" fill="none" stroke="#6d460b" stroke-width="2" stroke-linecap="round" />
+            <path d="M-12 5 Q0 13 12 5" fill="none" stroke="#fff7d6" stroke-width="1.6" stroke-linecap="round" opacity=".85" />
           </g>
-          <circle cx="200" cy="100" r="15" fill="#d4a02e" stroke="#fff4c8" stroke-width="2" />
+          <circle class="pulse" cx="550" :cy="knot.c" r="26" fill="none" stroke="#ffe08a" stroke-width="1.5" :opacity="Math.max(0, 1 - drag * 3)" />
+          <g v-for="(t, i) in knot.tassels" :key="'t' + i" :transform="`translate(${t.x} ${t.y}) rotate(${t.r})`">
+            <circle cx="0" cy="10" r="10" fill="url(#beadSphere)" />
+            <path d="M-8 20 H8 L10 31 H-10 Z" fill="url(#cordShadow)" />
+            <g stroke="#e8be4c" stroke-width="1.9" stroke-linecap="round">
+              <line v-for="k in [-8, -5, -2, 1, 4, 7]" :key="k" :x1="k" y1="31" :x2="k * 1.5" y2="88" />
+            </g>
+          </g>
         </svg>
-        <button type="button" @click="drag = 1">Drag or tap to open</button>
+        <button type="button" class="knot-hit" aria-label="Drag or scroll to open the curtain" @keydown.enter="drag = 1"></button>
+        <span class="hint">Drag or scroll to open</span>
       </div>
     </div>
 
@@ -110,8 +136,12 @@ watch(seqDone, (d) => lock(!d))
 watch(sp, (v) => (cur.value = Math.min(3, Math.max(0, Math.floor(((v - 0.45) / 0.27) * 4)))))
 
 let from = null, raf = 0, opened = 0, smooth = 0, sk = [], total = 0
-const down = (e) => { from = { x: e.clientX, y: e.clientY, d: drag.value }; if (e.target.tagName !== 'BUTTON') e.currentTarget.setPointerCapture(e.pointerId) }
-const move = (e) => { if (from) drag.value = clamp(from.d + (Math.abs(e.clientY - from.y) + Math.abs(e.clientX - from.x)) / 280) }
+const down = (e) => { from = { x: e.clientX, y: e.clientY, d: drag.value }; e.currentTarget.setPointerCapture(e.pointerId) }
+const move = (e) => {
+  if (!from) return
+  const travel = Math.max(240, Math.min(innerWidth, innerHeight) * 0.48)
+  drag.value = clamp(from.d + (Math.abs(e.clientY - from.y) + Math.abs(e.clientX - from.x) * 0.65) / travel)
+}
 const up = () => (from = null)
 const wheel = (e) => { if (!opened) { e.preventDefault(); drag.value = clamp(drag.value + Math.abs(e.deltaY) / 700) } }
 
@@ -123,21 +153,68 @@ function setup(c) {
   ctx.clearRect(0, 0, W, H)
   return ctx
 }
-function drawCurtain(time) {
-  const ctx = setup(curtainRef.value), W = innerWidth, H = innerHeight, open = drag.value
-  for (const side of [0, 1]) {
-    const w = (W / 2) * (1 - open * 0.86) + 3, x = side ? W - w : 0, inner = side ? x : w
-    const g = ctx.createLinearGradient(x, 0, x + w, 0)
-    for (let i = 0; i <= 72; i++) {
-      const t = i / 72
-      const k = Math.pow(Math.sin(t * 56 + Math.sin(time + t * 5) * 0.22) * 0.5 + 0.5, 1.6)
-      g.addColorStop(t, `hsl(350, ${72 + k * 16}%, ${5 + k * 34}%)`)
-    }
-    ctx.fillStyle = g
-    ctx.fillRect(x, 0, w, H)
-    ctx.fillStyle = '#d9a93a'
-    ctx.fillRect(inner - 1.5, 0, 3, H)
+let de = 0
+const knot = computed(() => {
+  const d = drag.value, c = 133 + d * 14, lw = 64 + d * 64, y = 112 + d * 22
+  const mk = (s) => `M ${550 + s * 4} ${c} C ${550 + s * lw * 0.55} ${c - 58 + d * 22}, ${550 + s * lw * 1.45} ${c - 14 + d * 28}, ${550 + s * lw} ${c + 24 + d * 24} C ${550 + s * lw * 0.65} ${c + 46 + d * 18}, ${550 + s * 10} ${c + 14}, 550 ${c}`
+  const tail = (s) => `M ${550 + s * 4} ${c + 6} C ${550 + s * (6 + d * 10)} ${c + 50}, ${550 + s * (16 + d * 40)} ${c + 80}, ${550 + s * (24 + d * 64)} ${c + 118 + d * 46}`
+  return {
+    c,
+    ropes: [
+      { d: `M -1500 ${y} L 20 ${y} C 190 ${142 + d * 70}, 360 ${150 + d * 54}, ${538 - d * 8} ${c}`, w: 7 },
+      { d: `M 2600 ${y} L 1080 ${y} C 910 ${142 + d * 70}, 740 ${150 + d * 54}, ${562 + d * 8} ${c}`, w: 7 },
+      { d: mk(-1), w: 8 }, { d: mk(1), w: 8 }, { d: tail(-1), w: 6 }, { d: tail(1), w: 6 },
+    ],
+    tassels: [
+      { x: 526 - d * 64, y: c + 118 + d * 46, r: d * 8 },
+      { x: 574 + d * 64, y: c + 118 + d * 46, r: -d * 8 },
+    ],
   }
+})
+function drawSide(ctx, W, H, time, open, side) {
+  const half = W / 2, w = half * (1 - open * 0.86) + 3
+  const dir = side === 0 ? 1 : -1, x0 = side === 0 ? 0 : W
+  const inner = x0 + dir * w, flare = open * half * 0.1, a = side === 0 ? 0 : W - w
+  const g = ctx.createLinearGradient(a, 0, a + w, 0)
+  for (let i = 0; i <= 72; i++) {
+    const t = i / 72
+    const sway = Math.sin(time * 0.9 + t * 5 + side) * 0.22 * (1 - open * 0.6)
+    const k = Math.pow(Math.sin(t * 18 * Math.PI + sway + (side ? 1.7 : 0)) * 0.5 + 0.5, 1.6)
+    g.addColorStop(t, `hsl(350, ${72 + k * 16}%, ${5 + k * 34}%)`)
+  }
+  const edge = () => ctx.bezierCurveTo(inner, H * 0.4, inner - dir * flare * 0.2, H * 0.7, inner + dir * flare, H)
+  ctx.fillStyle = g
+  ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(inner, 0); edge(); ctx.lineTo(x0, H); ctx.closePath(); ctx.fill()
+  ctx.strokeStyle = '#d9a93a'
+  ctx.lineWidth = 3
+  ctx.beginPath(); ctx.moveTo(inner, 0); edge(); ctx.stroke()
+}
+function drawCurtain(ctx, W, H, time, e) {
+  const open = Math.pow(e, 0.86)
+  drawSide(ctx, W, H, time, open, 0)
+  drawSide(ctx, W, H, time, open, 1)
+  const ph = H * 0.085, n = Math.ceil(W / 120), sw = W / n
+  const pg = ctx.createLinearGradient(0, 0, 0, ph * 1.6)
+  pg.addColorStop(0, '#2a0309'); pg.addColorStop(1, '#8e1226')
+  ctx.shadowColor = 'rgba(0,0,0,.65)'; ctx.shadowBlur = 24
+  ctx.fillStyle = pg
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W, 0); ctx.lineTo(W, ph)
+  for (let i = n - 1; i >= 0; i--) ctx.quadraticCurveTo((i + 0.5) * sw, ph * 1.7, i * sw, ph)
+  ctx.closePath(); ctx.fill()
+  ctx.shadowBlur = 0
+  ctx.strokeStyle = '#e3b84b'; ctx.lineWidth = 2; ctx.stroke()
+  ctx.globalCompositeOperation = 'screen'
+  for (const cx of [0.3, 0.7]) {
+    const s = ctx.createRadialGradient(W * cx, H * 0.12, 12, W * (cx + (cx < 0.5 ? 0.06 : -0.06)), H * 0.45, Math.max(W, H) * 0.55)
+    s.addColorStop(0, 'rgba(255,224,178,.24)'); s.addColorStop(1, 'rgba(255,224,178,0)')
+    ctx.fillStyle = s; ctx.fillRect(0, 0, W, H)
+  }
+  ctx.globalCompositeOperation = 'source-atop'
+  const dg = ctx.createLinearGradient(0, 0, 0, H)
+  dg.addColorStop(0, 'rgba(0,0,0,.45)'); dg.addColorStop(0.25, 'rgba(0,0,0,.02)')
+  dg.addColorStop(0.78, 'rgba(0,0,0,.1)'); dg.addColorStop(1, 'rgba(0,0,0,.7)')
+  ctx.fillStyle = dg; ctx.fillRect(0, 0, W, H)
+  ctx.globalCompositeOperation = 'source-over'
 }
 function renderSketch() {
   const ctx = setup(sketchRef.value), W = innerWidth, H = innerHeight, t = sketchT.value
@@ -174,7 +251,8 @@ function loop(now) {
       setTimeout(() => (introOn.value = true), 250)
       setTimeout(() => (gone.value = true), 750)
     }
-    if (curtainRef.value) drawCurtain(now / 1000)
+    de += (drag.value - de) * 0.35
+    if (curtainRef.value) drawCurtain(setup(curtainRef.value), innerWidth, innerHeight, now * 0.001, de)
   }
   if (opened) {
     const t = (now - opened) / 1000
@@ -221,11 +299,15 @@ onBeforeUnmount(() => {
 .stick { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden; z-index: 50; background: radial-gradient(ellipse at 50% 45%, #2b1e08, #030303 75%); }
 .cv, .layer { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cv { pointer-events: none; display: block; }
-.curtain { position: fixed; inset: 0; z-index: 9999; overflow: hidden; touch-action: none; user-select: none; cursor: grab; transition: opacity .75s; }
-.curtain.opened { opacity: 0; pointer-events: none; }
-.tie { position: absolute; top: 50%; left: 50%; width: min(95vw, 700px); transform: translate(-50%, -50%); text-align: center; }
-.tie svg { width: 100%; overflow: visible; filter: drop-shadow(0 10px 20px #000); }
-.tie button { background: none; border: 0; color: #f8e9b8; font: 500 .75rem 'Montserrat', sans-serif; letter-spacing: .16em; cursor: pointer; text-shadow: 0 2px 10px #000; }
+.curtain { position: fixed; inset: 0; z-index: 9999; overflow: hidden; user-select: none; touch-action: none; cursor: grab; }
+.curtain.opened { pointer-events: none; transition: opacity .75s ease; opacity: 0; }
+.tie-wrap { position: fixed; top: 50%; left: 50%; width: min(95vw, 1100px); height: 360px; z-index: 10001; pointer-events: none; filter: drop-shadow(0 10px 26px rgba(0,0,0,.78)); }
+.knot-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.knot-hit { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%); width: 180px; height: 140px; padding: 0; border: 0; background: transparent; cursor: grab; pointer-events: auto; touch-action: none; }
+.knot-hit:focus-visible { outline: 2px solid #ffe08a; outline-offset: 4px; border-radius: 12px; }
+.pulse { transform-box: fill-box; transform-origin: center; animation: ring 2.2s ease-out infinite; }
+@keyframes ring { from { transform: scale(.7); opacity: .9; } to { transform: scale(1.7); opacity: 0; } }
+.hint { position: absolute; left: 50%; top: calc(180px - min(11.2vw, 130px) - 26px); transform: translateX(-50%); font-size: .7rem; letter-spacing: .2em; text-transform: uppercase; color: #f8e9b8; text-shadow: 0 2px 14px #000; pointer-events: none; white-space: nowrap; }
 .villa { z-index: 6; overflow: hidden; }
 .villa-motion { position: relative; width: 100%; height: 100%; }
 .villa-motion img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
