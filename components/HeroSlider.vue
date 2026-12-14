@@ -44,41 +44,56 @@
     <div class="stick">
       <div class="layer villa" :class="{ live: villaT > 0 }" :style="{ opacity: villaAlpha }">
         <div class="villa-motion">
-          <img v-for="(src, i) in VILLA_IMAGES" :key="src" :src="src" alt="Farmhouse estate" :class="{ show: i === villaIdx, prev: i === (villaIdx + VILLA_IMAGES.length - 1) % VILLA_IMAGES.length }" />
+          <img
+            v-for="(src, i) in VILLA_IMAGES"
+            :key="src"
+            :src="src"
+            alt="Farmhouse estate"
+            :class="{
+              show: i === villaIdx,
+              prev: hasCycled && i === (villaIdx + VILLA_IMAGES.length - 1) % VILLA_IMAGES.length
+            }"
+          />
         </div>
       </div>
       <canvas ref="sketchRef" class="cv sketch"></canvas>
 
+      <!-- INTRO: Reality About Real Estate, then the subtitle under it -->
       <div class="sc" :class="intro">
-        <h1 class="gold intro-title rv">Upgrade Your Real Estate Portfolio</h1>
-        <span class="pre-title rv">with the Finest Farmlands</span>
+        <h1 class="gold intro-title rv">Reality About Real Estate</h1>
+        <span class="pre-title rv" style="transition-delay: .6s">Upgrade Your Real Estate Portfolio<br />with the Finest Farmlands</span>
       </div>
-      <div class="sc" :class="st(0.18, 0.45)">
-        <span class="kicker rv">The Legal</span>
-        <h2 class="gold huge rv" style="transition-delay: .18s">Farmland</h2>
-        <p class="serif big rv" style="transition-delay: .45s">Recommended by Doctors</p>
-        <i class="rule rv" style="transition-delay: .75s"></i>
+
+      <!-- FARMLAND (updated copy & scroll reveal) -->
+      <div class="sc" :class="st(0.03, 0.09)">
+        <span class="kicker rv">Verified & Clear Title</span>
+        <h2 class="gold huge rv" style="transition-delay: .15s">Farmland</h2>
+        <p class="serif big rv" style="transition-delay: .38s">Wellness & Legacy Living — Recommended by Doctors</p>
+        <i class="rule rv" style="transition-delay: .65s"></i>
       </div>
-      <div class="wc" :class="st(0.45, 0.72)">
-    <div class="top">
-      <p class="sub">Where Nature Does The Healing</p>
-      <h2>Doctors Recommended Farmhouses</h2>
-    </div>
-    <ul>
-      <li v-for="(p, i) in points" :key="p.t" :style="{ '--d': 0.2 + i * 0.14 + 's' }">
-        <article>
-          <div class="pic">
-            <div class="shot" role="img" :aria-label="p.t" :style="{ backgroundImage: `url(${url(p.id)}), url(${p.local})` }"></div>
-          </div>
-          <div class="txt">
-            <b>{{ p.t }}</b>
-            <span>{{ p.d }}</span>
-          </div>
-        </article>
-      </li>
-    </ul>
-  </div>
-      <div class="sc center" :class="seqDone && sp >= 0.72 ? 'on' : 'pre'">
+
+      <!-- DOCTORS RECOMMENDED FARMHOUSES (long stay) -->
+      <div class="wc" :class="st(0.09, 0.55)">
+        <div class="top">
+          <p class="sub">Where Nature Does The Healing</p>
+          <h2>Doctors Recommended Farmhouses</h2>
+        </div>
+        <ul>
+          <li v-for="(p, i) in points" :key="p.t" :style="{ '--d': 0.2 + i * 0.14 + 's' }">
+            <article>
+              <div class="pic">
+                <div class="shot" role="img" :aria-label="p.t" :style="{ backgroundImage: `url(${url(p.id)}), url(${p.local})` }"></div>
+              </div>
+              <div class="txt">
+                <b>{{ p.t }}</b>
+                <span>{{ p.d }}</span>
+              </div>
+            </article>
+          </li>
+        </ul>
+      </div>
+
+      <div class="sc center" :class="seqDone && sp >= 0.55 ? 'on' : 'pre'">
         <span class="kicker rv">Signature estate living</span>
         <h2 class="gold rv">Connect With Us</h2>
         <p class="serif rv">Walk the estate, meet the team, and experience it firsthand.</p>
@@ -87,7 +102,7 @@
           <a class="cta alt" :href="'tel:' + PHONE.replace(/\s/g, '')">{{ PHONE }}</a>
         </div>
       </div>
-      <span v-if="seqDone && sp < 0.42" class="cue">Scroll ↓</span>
+      <span v-if="seqDone && sp < 0.03" class="cue">Scroll ↓</span>
       <i class="prog" :style="{ transform: `scaleX(${sp})` }"></i>
     </div>
   </section>
@@ -99,8 +114,9 @@ defineEmits(['cta'])
 
 const PHONE = '+91 00000 00000'
 const CTA_LINK = '#contact'
-const VILLA_IMAGES = ['/images/farm1.jpeg', '/images/farm2.jpeg', '/images/farm3.jpeg']
-// Unsplash photos; load na ho to aapki purani local image dikhegi
+// order: 2nd image first, 3rd image second, 1st image third
+const VILLA_IMAGES = ['/images/farm2.jpeg', '/images/farm3.jpeg', '/images/farm1.jpeg']
+// Unsplash photos; if one fails to load, your local image shows instead
 const url = (id) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&crop=entropy&q=75&w=1080&h=1800`
 const points = [
   { id: '1762539683985-de22c1e2358f', local: '/images/why1.jpeg', t: 'Clean, oxygen-rich air', d: 'Far from city smoke and traffic, every breath here is fresh.' },
@@ -123,11 +139,11 @@ const VILLA = [
 
 const curtainRef = ref(null), sketchRef = ref(null), track = ref(null)
 const drag = ref(0), gone = ref(false), introOn = ref(false), seqDone = ref(false)
-const sketchT = ref(0), villaT = ref(0), sp = ref(0), villaIdx = ref(0)
+const sketchT = ref(0), villaT = ref(0), sp = ref(0), villaIdx = ref(0), hasCycled = ref(false)
 const clamp = (v) => Math.min(1, Math.max(0, v))
 const st = (a, b) => (!seqDone.value || sp.value < a ? 'pre' : sp.value < b ? 'on' : 'post')
-const intro = computed(() => (!introOn.value ? 'pre' : villaT.value < 0.05 && sp.value < 0.04 ? (sketchT.value > 0 ? 'on up' : 'on') : 'post'))
-const villaAlpha = computed(() => villaT.value * (1 - clamp((sp.value - 0.06) / 0.12)))
+const intro = computed(() => (!introOn.value ? 'pre' : villaT.value < 0.05 && sp.value < 0.03 ? (sketchT.value > 0 ? 'on up' : 'on') : 'post'))
+const villaAlpha = computed(() => villaT.value * (1 - clamp((sp.value - 0.015) / 0.04)))
 const lock = (on) => [document.documentElement, document.body].forEach((el) => (el.style.overflow = on ? 'hidden' : ''))
 const chrome = (on) => [document.documentElement, document.body].forEach((el) => el.classList.toggle('immersive-landing', on))
 watch(seqDone, (d) => lock(!d))
@@ -215,7 +231,7 @@ function drawCurtain(ctx, W, H, time, e) {
 }
 function renderSketch() {
   const ctx = setup(sketchRef.value), W = innerWidth, H = innerHeight, t = sketchT.value
-  const fade = clamp(t * 20) * (1 - villaT.value) * (1 - clamp((sp.value - 0.05) / 0.1))
+  const fade = clamp(t * 20) * (1 - villaT.value) * (1 - clamp((sp.value - 0.015) / 0.04))
   if (fade < 0.01) return
   const tall = H > W
   const s = tall ? W / 1100 : Math.min(W / 1200, H / 700) * 0.96
@@ -254,13 +270,17 @@ function loop(now) {
     const t = (now - opened) / 1000
     sketchT.value = clamp((t - 1.2) / 6)
     villaT.value = clamp((t - 7.4) / 1.2)
-    if (t >= 7.4) villaIdx.value = Math.floor((t - 7.4) / 3) % VILLA_IMAGES.length
+    if (t >= 7.4) {
+      const nextIdx = Math.floor((t - 7.4) / 3) % VILLA_IMAGES.length
+      if (nextIdx !== villaIdx.value) hasCycled.value = true
+      villaIdx.value = nextIdx
+    }
     if (t >= 8.8) seqDone.value = true
     if (!jumped && t >= 16.4) {
       jumped = true
       if (sp.value < 0.05) {
         const el = track.value
-        window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top + 0.3 * (el.offsetHeight - innerHeight), behavior: 'smooth' })
+        window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top + 0.05 * (el.offsetHeight - innerHeight), behavior: 'smooth' })
       }
     }
   }
@@ -326,6 +346,7 @@ onBeforeUnmount(() => {
 .sc.up { transform: translateY(-33vh) scale(.62); }
 .rv { opacity: 0; transform: translateY(18px); transition: opacity .7s, transform .8s; }
 .on .rv { opacity: 1; transform: none; }
+.sc:not(.on) .rv { transition-delay: 0s !important; }
 h1, h2, p { margin: 0; }
 h1, h2 { font: 900 clamp(2.1rem, 6vw, 5.2rem)/1.1 'Cinzel', serif; letter-spacing: .08em; text-transform: uppercase; }
 .gold { background: linear-gradient(110deg, #a87618, #e7bc44 25%, #fff8cb 50%, #dfb238 75%, #a87618); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -387,7 +408,7 @@ h2.huge { font-size: clamp(2.2rem, 5.5vw, 4.7rem); line-height: 1.08; padding: .
 .wc .shot { position: absolute; inset: 0; background-size: cover; background-position: center; }
 .cue { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 30; font-size: .65rem; letter-spacing: .2em; text-transform: uppercase; color: #f6d882; text-shadow: 0 2px 8px #000; pointer-events: none; animation: nudge 1.4s ease-in-out infinite alternate; }
 @keyframes nudge { to { transform: translate(-50%, -8px); } }
-h1.intro-title { font-size: clamp(1.7rem, 4.2vw, 3.6rem); line-height: 1.2; max-width: 22ch; margin-bottom: 8px; }
+h1.intro-title { font-size: clamp(2.2rem, 6.4vw, 5.6rem); line-height: 1.15; max-width: none; margin-bottom: 14px; }
 .wc .sub { font-size: clamp(1.25rem, 2.2vw, 1.8rem); }
 </style>
 
