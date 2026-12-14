@@ -50,8 +50,8 @@
       <canvas ref="sketchRef" class="cv sketch"></canvas>
 
       <div class="sc" :class="intro">
-        <span class="pre-title rv">The Reality About</span>
-        <h1 class="gold rv">REAL ESTATE</h1>
+        <h1 class="gold intro-title rv">Upgrade Your Real Estate Portfolio</h1>
+        <span class="pre-title rv">with the Finest Farmlands</span>
       </div>
       <div class="sc" :class="st(0.18, 0.45)">
         <span class="kicker rv">The Legal</span>
@@ -61,14 +61,14 @@
       </div>
       <div class="wc" :class="st(0.45, 0.72)">
     <div class="top">
-      <p class="sub">Why this farmhouse is best</p>
-      <h2>Where nature does the healing</h2>
+      <p class="sub">Where Nature Does The Healing</p>
+      <h2>Doctors Recommended Farmhouses</h2>
     </div>
     <ul>
-      <li v-for="(p, i) in points" :key="p.t" :style="{ '--d': 0.2 + i * 0.14 + 's' }" :class="{ act: i === cur }">
+      <li v-for="(p, i) in points" :key="p.t" :style="{ '--d': 0.2 + i * 0.14 + 's' }">
         <article>
           <div class="pic">
-            <img :src="url(p.id)" :alt="p.t" decoding="async" @error="fallback($event, p.local)" />
+            <div class="shot" role="img" :aria-label="p.t" :style="{ backgroundImage: `url(${url(p.id)}), url(${p.local})` }"></div>
           </div>
           <div class="txt">
             <b>{{ p.t }}</b>
@@ -77,7 +77,6 @@
         </article>
       </li>
     </ul>
-    <div class="bars"><i v-for="(p, i) in points" :key="p.t" :class="{ act: i === cur }"></i></div>
   </div>
       <div class="sc center" :class="seqDone && sp >= 0.72 ? 'on' : 'pre'">
         <span class="kicker rv">Signature estate living</span>
@@ -88,6 +87,7 @@
           <a class="cta alt" :href="'tel:' + PHONE.replace(/\s/g, '')">{{ PHONE }}</a>
         </div>
       </div>
+      <span v-if="seqDone && sp < 0.42" class="cue">Scroll ↓</span>
       <i class="prog" :style="{ transform: `scaleX(${sp})` }"></i>
     </div>
   </section>
@@ -102,14 +102,12 @@ const CTA_LINK = '#contact'
 const VILLA_IMAGES = ['/images/farm1.jpeg', '/images/farm2.jpeg', '/images/farm3.jpeg']
 // Unsplash photos; load na ho to aapki purani local image dikhegi
 const url = (id) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&crop=entropy&q=75&w=1080&h=1800`
-const fallback = (e, src) => { if (!e.target.src.endsWith(src)) e.target.src = src }
 const points = [
   { id: '1762539683985-de22c1e2358f', local: '/images/why1.jpeg', t: 'Clean, oxygen-rich air', d: 'Far from city smoke and traffic, every breath here is fresh.' },
   { id: '1562276400-da9c38382068', local: '/images/why2.jpeg', t: 'Silence that restores', d: 'Birdsong at dawn and starry nights let the mind slow down.' },
-  { id: '1523810192022-5a0fb9aa7ff8', local: '/images/why3.jpeg', t: 'Living soil, natural water', d: 'Fertile grounds and clean groundwater, ready for your own harvest.' },
+  { id: '1560493676-04071c5f467b', local: '/images/why3.jpeg', t: 'Living soil, natural water', d: 'Fertile grounds and clean groundwater, ready for your own harvest.' },
   { id: '1708010395770-f0d0aee784ac', local: '/images/why4.jpeg', t: 'Room to live', d: 'Open spaces and wide skies for morning walks and long weekends.' },
 ]
-const cur = ref(0)
 const VILLA = [
   ['M100 560H1100', 0], ['M340 462V560M840 450V560M340 560H840', 0],
   ['M440 470V560M540 470V560M640 470V560M740 470V560', 0], ['M560 470H620V560H560Z', 0],
@@ -133,7 +131,6 @@ const villaAlpha = computed(() => villaT.value * (1 - clamp((sp.value - 0.06) / 
 const lock = (on) => [document.documentElement, document.body].forEach((el) => (el.style.overflow = on ? 'hidden' : ''))
 const chrome = (on) => [document.documentElement, document.body].forEach((el) => el.classList.toggle('immersive-landing', on))
 watch(seqDone, (d) => lock(!d))
-watch(sp, (v) => (cur.value = Math.min(3, Math.max(0, Math.floor(((v - 0.45) / 0.27) * 4)))))
 
 let from = null, raf = 0, opened = 0, smooth = 0, sk = [], total = 0
 const down = (e) => { from = { x: e.clientX, y: e.clientY, d: drag.value }; e.currentTarget.setPointerCapture(e.pointerId) }
@@ -153,7 +150,7 @@ function setup(c) {
   ctx.clearRect(0, 0, W, H)
   return ctx
 }
-let de = 0
+let de = 0, jumped = false
 const knot = computed(() => {
   const d = drag.value, c = 133 + d * 14, lw = 64 + d * 64, y = 112 + d * 22
   const mk = (s) => `M ${550 + s * 4} ${c} C ${550 + s * lw * 0.55} ${c - 58 + d * 22}, ${550 + s * lw * 1.45} ${c - 14 + d * 28}, ${550 + s * lw} ${c + 24 + d * 24} C ${550 + s * lw * 0.65} ${c + 46 + d * 18}, ${550 + s * 10} ${c + 14}, 550 ${c}`
@@ -229,7 +226,6 @@ function renderSketch() {
   ctx.font = `600 ${tall ? 32 : 20}px Montserrat, sans-serif`
   ctx.textAlign = 'center'
   ctx.fillStyle = '#f0ca5d'
-  ctx.fillText('Building your home', 590, 262)
   let left = t * total
   for (const part of sk) {
     if (left <= 0) break
@@ -258,8 +254,15 @@ function loop(now) {
     const t = (now - opened) / 1000
     sketchT.value = clamp((t - 1.2) / 6)
     villaT.value = clamp((t - 7.4) / 1.2)
-    if (t >= 7.4) villaIdx.value = Math.floor((t - 7.4) / 4) % VILLA_IMAGES.length
+    if (t >= 7.4) villaIdx.value = Math.floor((t - 7.4) / 3) % VILLA_IMAGES.length
     if (t >= 8.8) seqDone.value = true
+    if (!jumped && t >= 16.4) {
+      jumped = true
+      if (sp.value < 0.05) {
+        const el = track.value
+        window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top + 0.3 * (el.offsetHeight - innerHeight), behavior: 'smooth' })
+      }
+    }
   }
   let target = 0
   if (seqDone.value) {
@@ -343,9 +346,9 @@ h1, h2 { font: 900 clamp(2.1rem, 6vw, 5.2rem)/1.1 'Cinzel', serif; letter-spacin
 .wc article { height: 100%; display: flex; flex-direction: column; overflow: hidden; border-radius: 18px; background: #132016; border: 1px solid rgba(242, 199, 102, .3); box-shadow: 0 18px 40px rgba(0, 0, 0, .45); transition: transform .35s ease, border-color .35s ease; }
 .wc article:hover, .wc article:active { transform: translateY(-8px); border-color: #f2c766; }
 .wc .pic { position: relative; flex: 1; min-height: 0; overflow: hidden; }
-.wc .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.3); transition: transform 1.6s cubic-bezier(.16, 1, .3, 1); }
-.wc.on .pic img { transform: none; transition-delay: var(--d); }
-.wc.on article:hover img { transform: scale(1.08); transition-delay: 0s; }
+.wc .pic .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.3); transition: transform 1.6s cubic-bezier(.16, 1, .3, 1); }
+.wc.on .pic .shot { transform: none; transition-delay: var(--d); }
+.wc.on article:hover .shot { transform: scale(1.08); transition-delay: 0s; }
 .wc .pic::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 240, 200, .45) 50%, transparent 65%); transform: translateX(-110%); }
 .wc.on .pic::after { transform: translateX(110%); transition: transform 1.1s ease calc(var(--d) + .5s); }
 .wc .txt { padding: 14px 16px 18px; }
@@ -366,34 +369,26 @@ h1, h2 { font: 900 clamp(2.1rem, 6vw, 5.2rem)/1.1 'Cinzel', serif; letter-spacin
   .wc h2 { font-size: 1.4rem; }
   .wc ul { grid-template-columns: repeat(4, 1fr); grid-template-rows: 100%; }
 }
-@media (prefers-reduced-motion: reduce) { .wc li, .wc article, .wc .pic img, .wc .pic::after { transition: none !important; transform: none !important; } .wc .pic::after { display: none; } }
-.wc .bars { display: none; }
+@media (prefers-reduced-motion: reduce) { .wc li, .wc article, .wc .pic .shot, .wc .pic::after { transition: none !important; transform: none !important; } .wc .pic::after { display: none; } }
 @media (max-width: 768px) and (orientation: portrait) {
-  .wc { padding: 0; }
-  .wc .top { position: absolute; z-index: 3; left: 0; right: 0; top: calc(22px + env(safe-area-inset-top, 0px)); padding: 0 18px; text-shadow: 0 2px 14px #000; pointer-events: none; }
-  .wc ul { position: absolute; inset: 0; display: block; max-height: none; }
-  .wc li, .wc.on li { position: absolute; inset: 0; opacity: 0; transform: none; pointer-events: none; transition: opacity .9s; }
-  .wc.on li.act { opacity: 1; z-index: 1; pointer-events: auto; }
-  .wc article, .wc article:hover, .wc article:active { position: relative; border: 0; border-radius: 0; transform: none; }
-  .wc .pic { position: absolute; inset: 0; }
-  .wc.on .pic img { transform: scale(1.18); transition: transform 1s; }
-  .wc.on li.act .pic img { transform: scale(1); transition: transform 3.4s ease-out; }
-  .wc .txt { position: absolute; left: 0; right: 0; bottom: 0; padding: 90px 22px calc(52px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(transparent, rgba(5, 10, 6, .92)); transform: translateY(30px); transition: transform .8s .2s; }
-  .wc li.act .txt { transform: none; }
-  .wc b { font-size: 1.9rem; }
-  .wc span { font-size: .95rem; line-height: 1.55; }
-  .wc .bars { display: flex; gap: 6px; position: absolute; z-index: 3; left: 22px; right: 22px; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
-  .bars i { flex: 1; height: 3px; border-radius: 3px; background: rgba(255, 255, 255, .3); }
-  .bars i.act { background: #f2c766; }
+  .wc li { transform: translate(-70px, 60px) rotate(-10deg) scale(.8); }
+  .wc li:nth-child(even) { transform: translate(70px, 60px) rotate(10deg) scale(.8); }
+  .wc.on li { transform: none; }
+  .wc.on .pic .shot { animation: drift 6s ease-in-out calc(var(--d) + 1.6s) infinite alternate; }
 }
-@media (prefers-reduced-motion: reduce) { .live img.show, .live img.prev { animation: none; } }
+@keyframes drift { to { transform: scale(1.14); } }
+@media (prefers-reduced-motion: reduce) { .wc.on .pic .shot { animation: none !important; } .live img.show, .live img.prev { animation: none; } }
 .gold { background-size: 220% auto; -webkit-text-fill-color: transparent; animation: foil 4.5s linear infinite; filter: drop-shadow(0 4px 18px rgba(0,0,0,.85)); }
 @keyframes foil { to { background-position: 220% center; } }
 h2.huge { font-size: clamp(2.2rem, 5.5vw, 4.7rem); line-height: 1.08; padding: .05em .2em; }
 .kicker { display: block; }
 .serif.big { font-style: italic; font-weight: 500; font-size: clamp(1.55rem, 3.1vw, 2.5rem); letter-spacing: .04em; margin-top: 6px; }
 .rule { display: block; width: min(240px, 46vw); height: 1.5px; margin: 1.35rem auto 0; background: linear-gradient(90deg, transparent, #f0ca5d, #fff5be, #f0ca5d, transparent); }
-@media (max-width: 768px) { .track { height: 640vh; } }
+.wc .shot { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.cue { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 30; font-size: .65rem; letter-spacing: .2em; text-transform: uppercase; color: #f6d882; text-shadow: 0 2px 8px #000; pointer-events: none; animation: nudge 1.4s ease-in-out infinite alternate; }
+@keyframes nudge { to { transform: translate(-50%, -8px); } }
+h1.intro-title { font-size: clamp(1.7rem, 4.2vw, 3.6rem); line-height: 1.2; max-width: 22ch; margin-bottom: 8px; }
+.wc .sub { font-size: clamp(1.25rem, 2.2vw, 1.8rem); }
 </style>
 
 <style>
