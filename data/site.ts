@@ -29,6 +29,7 @@ export const navLinks = [
   { label: 'About Us', href: '/about' },
   { label: 'Projects', href: '/projects' },
   { label: 'What We Offer', href: '/what-we-offer' },
+  { label: 'Your Interests', href: '/what-are-your-interests' },
   { label: 'Gallery', href: '/gallery' },
   { label: 'Achievers', href: '/achievers' },
   { label: 'Blacklisted', href: '/blacklisted' },

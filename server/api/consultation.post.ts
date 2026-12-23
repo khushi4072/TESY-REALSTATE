@@ -4,6 +4,9 @@ interface Lead {
   name: string
   phone: string
   email?: string
+  consultationType?: string
+  interest?: string
+  investmentBracket?: string
   project?: string
   visitDate?: string
   message?: string
@@ -23,6 +26,9 @@ export default defineEventHandler(async (event) => {
     name: clip(raw?.name, 80),
     phone: clip(raw?.phone, 20),
     email: clip(raw?.email, 120),
+    consultationType: clip(raw?.consultationType, 20),
+    interest: clip(raw?.interest, 60),
+    investmentBracket: clip(raw?.investmentBracket, 60),
     project: clip(raw?.project, 60),
     visitDate: clip(raw?.visitDate, 20),
     message: clip(raw?.message, 1000),
@@ -31,6 +37,13 @@ export default defineEventHandler(async (event) => {
 
   const validPhone = /^[0-9+\-\s]{8,15}$/.test(lead.phone)
   const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)
+  const isHeroConsultation = lead.consultationType === 'paid' || lead.consultationType === 'free'
+  if (isHeroConsultation && (!lead.name || !lead.phone || !lead.email || !lead.interest || !lead.investmentBracket)) {
+    throw createError({ statusCode: 400, statusMessage: 'Please complete all consultation fields.' })
+  }
+  if (isHeroConsultation && (!validPhone || !validEmail)) {
+    throw createError({ statusCode: 400, statusMessage: 'Please enter a valid phone number and email ID.' })
+  }
   // Main form needs name + phone; the footer "Book Now" box sends an email only.
   if (!lead.name || !(validPhone || (!lead.phone && validEmail))) {
     throw createError({ statusCode: 400, statusMessage: 'Please enter your name and a valid phone number.' })

@@ -294,35 +294,6 @@ const view = ref<'panels' | 'map'>('panels')
 const activePanel = ref<string>('noida')
 const activeLoc = ref<string | null>(null)
 
-const SCALE = 14
-const project = (lon: number, lat: number): [number, number] => [
-  +((lon - 68) * SCALE).toFixed(1),
-  +((37.5 - lat) * SCALE).toFixed(1),
-]
-
-const outline: [number, number][] = [
-  [74.3, 37.0], [75.9, 36.6], [77.8, 35.5], [78.9, 34.3], [78.4, 32.6], [79.0, 31.3], [80.2, 30.4],
-  [80.1, 28.8], [81.4, 28.2], [82.7, 27.6], [84.1, 27.4], [85.6, 26.8], [87.3, 26.4], [88.1, 26.5],
-  [88.2, 27.3], [88.8, 27.9], [89.0, 27.2], [89.8, 26.7], [91.5, 26.8], [92.1, 27.0], [92.5, 27.9],
-  [93.8, 28.6], [95.2, 29.3], [96.3, 28.9], [97.3, 28.2], [96.9, 27.2], [96.0, 26.6], [95.2, 26.0],
-  [94.6, 25.0], [94.2, 23.8], [93.4, 23.0], [93.1, 22.2], [92.5, 22.9], [92.3, 24.0], [91.6, 24.1],
-  [91.2, 25.2], [90.0, 25.2], [89.8, 26.0], [89.0, 26.0], [88.4, 25.3], [88.1, 24.3], [88.7, 23.3],
-  [89.0, 22.2], [88.9, 21.6], [87.0, 21.5], [86.9, 20.7], [86.0, 19.9], [85.1, 19.3], [84.0, 18.3],
-  [82.3, 16.7], [81.2, 16.0], [80.3, 15.5], [80.2, 13.4], [79.9, 11.9], [79.8, 10.3], [79.3, 9.3],
-  [78.2, 8.9], [77.5, 8.1], [76.6, 8.9], [75.8, 11.0], [74.8, 12.9], [74.0, 15.0], [73.4, 16.8],
-  [72.8, 19.0], [72.8, 20.5], [72.7, 21.3], [72.2, 21.0], [71.0, 20.7], [70.0, 21.0], [69.0, 22.3],
-  [70.0, 22.8], [68.9, 23.4], [68.2, 23.7], [68.7, 24.3], [70.0, 24.2], [71.0, 25.4], [70.2, 26.0],
-  [70.0, 27.2], [71.0, 27.9], [72.2, 29.0], [73.4, 29.9], [74.5, 31.0], [74.6, 32.0], [74.0, 32.9],
-  [74.6, 33.4], [73.8, 34.5],
-]
-
-const indiaPath = computed(
-  () => 'M' + outline.map(([lon, lat]) => project(lon, lat).join(',')).join(' L') + ' Z'
-)
-
-const PILL_W = 140
-const PILL_H = 38
-
 // img: replace with real photos of each location
 const locations = [
   {
@@ -346,25 +317,8 @@ const locations = [
 ]
 
 const markers = computed(() =>
-  locations.map((l, i) => {
-    const [x, y] = project(l.lon, l.lat)
-    const ax = l.side === 'right' ? l.lx : l.lx + PILL_W
-    const ay = l.ly + PILL_H / 2
-    return { ...l, x, y, ax, ay, i }
-  })
+  locations.map((location, i) => ({ ...location, i })),
 )
-
-// route runs north to south: Dehradun -> Noida -> Vrindavan
-const routePath = computed(() => {
-  const pts = [...markers.value].sort((a, b) => a.y - b.y)
-  return pts
-    .map((p, i) =>
-      i === 0
-        ? `M${p.x},${p.y}`
-        : `Q${((pts[i - 1].x + p.x) / 2 + 26).toFixed(1)},${((pts[i - 1].y + p.y) / 2).toFixed(1)} ${p.x},${p.y}`
-    )
-    .join(' ')
-})
 
 const focusLoc = (key: string) => {
   activePanel.value = key
@@ -575,68 +529,14 @@ const focusLoc = (key: string) => {
               </div>
 
               <!-- MAP -->
-              <div v-else key="map" class="map-frame" v-in-view>
-                <div class="radar" aria-hidden="true"></div>
-
-                <svg viewBox="-50 0 500 420" class="india-svg" role="img" aria-label="Map of India showing VD Vanchers locations">
-                  <defs>
-                    <pattern id="vd-dots" width="7" height="7" patternUnits="userSpaceOnUse">
-                      <circle cx="3.5" cy="3.5" r="0.9" fill="#c5a36a" />
-                    </pattern>
-                    <clipPath id="vd-india">
-                      <path :d="indiaPath" />
-                    </clipPath>
-                    <radialGradient id="vd-glow" cx="50%" cy="40%" r="60%">
-                      <stop offset="0%" stop-color="#c5a36a" stop-opacity="0.16" />
-                      <stop offset="100%" stop-color="#c5a36a" stop-opacity="0" />
-                    </radialGradient>
-                  </defs>
-
-                  <ellipse cx="140" cy="190" rx="220" ry="200" fill="url(#vd-glow)" class="map-glow" />
-
-                  <g clip-path="url(#vd-india)">
-                    <rect x="-50" y="0" width="500" height="420" fill="url(#vd-dots)" class="land-dots" />
-                  </g>
-
-                  <path :d="indiaPath" pathLength="1" class="india-outline" />
-                  <path :d="routePath" pathLength="1" class="route" />
-                  <circle r="2.6" class="traveler">
-                    <animateMotion :path="routePath" dur="5s" repeatCount="indefinite" />
-                  </circle>
-
-                  <g class="leaders">
-                    <line
-                      v-for="m in markers" :key="'l-' + m.key"
-                      :x1="m.x" :y1="m.y" :x2="m.ax" :y2="m.ay"
-                      class="leader"
-                      :class="{ on: activeLoc === m.key, dim: activeLoc && activeLoc !== m.key }"
-                      :style="{ transitionDelay: 1.6 + m.i * 0.25 + 's' }"
-                    />
-                  </g>
-
-                  <g
-                    v-for="m in markers" :key="m.key"
-                    class="loc"
-                    :class="{ on: activeLoc === m.key, dim: activeLoc && activeLoc !== m.key }"
-                    :style="{ transitionDelay: 1.4 + m.i * 0.25 + 's' }"
-                    @mouseenter="focusLoc(m.key)"
-                    @mouseleave="activeLoc = null"
-                  >
-                    <circle :cx="m.x" :cy="m.y" r="5" class="ring" :style="{ animationDelay: m.i * 0.5 + 's' }" />
-                    <circle :cx="m.x" :cy="m.y" r="5" class="ring" :style="{ animationDelay: m.i * 0.5 + 1.3 + 's' }" />
-                    <circle :cx="m.x" :cy="m.y" r="10" class="halo" />
-                    <circle :cx="m.x" :cy="m.y" r="4.5" class="core" />
-
-                    <rect :x="m.lx" :y="m.ly" :width="PILL_W" :height="PILL_H" rx="3" class="pill" />
-                    <text :x="m.lx + 12" :y="m.ly + 16" class="pill-name">{{ m.name }}</text>
-                    <text :x="m.lx + 12" :y="m.ly + 30" class="pill-note">{{ m.note }}</text>
-                  </g>
-                </svg>
-
-                <div class="map-legend">
-                  <span class="legend-dot"></span> VD Vanchers location
-                </div>
-              </div>
+              <IndiaLocationMap
+                v-else
+                key="map"
+                :locations="locations"
+                :active-loc="activeLoc"
+                @focus="focusLoc"
+                @clear="activeLoc = null"
+              />
 
             </Transition>
           </div>
@@ -1623,127 +1523,6 @@ const focusLoc = (key: string) => {
   border: 1px solid rgba(197,163,106,0.45);
   padding: 5px 10px;
   border-radius: 2px;
-}
-
-/* map */
-.map-frame { position: relative; width: 100%; }
-
-.radar {
-  position: absolute;
-  width: 78%;
-  aspect-ratio: 1;
-  left: 50%;
-  top: 44%;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: conic-gradient(from 0deg, rgba(197,163,106,0) 0deg, rgba(197,163,106,0.16) 50deg, rgba(197,163,106,0) 52deg);
-  -webkit-mask-image: radial-gradient(circle, #000 25%, transparent 70%);
-  mask-image: radial-gradient(circle, #000 25%, transparent 70%);
-  opacity: 0;
-  transition: opacity 2s ease 1s;
-  animation: spinR 9s linear infinite;
-  pointer-events: none;
-}
-
-.in-view .radar { opacity: 1; }
-
-@keyframes spinR { to { rotate: 360deg; } }
-
-.india-svg { position: relative; width: 100%; height: auto; display: block; overflow: visible; }
-.map-glow { transform-box: fill-box; transform-origin: center; animation: glowBreath 8s ease-in-out infinite; }
-.land-dots { opacity: 0; transition: opacity 2s ease 0.8s; }
-.in-view .land-dots { opacity: 0.38; }
-
-.india-outline {
-  fill: rgba(197,163,106,0.03);
-  stroke: var(--gold);
-  stroke-opacity: 0.55;
-  stroke-width: 1.2;
-  stroke-linejoin: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 3.2s cubic-bezier(0.5, 0, 0.2, 1);
-}
-
-.in-view .india-outline { stroke-dashoffset: 0; }
-
-.route {
-  fill: none;
-  stroke: var(--gold);
-  stroke-width: 1.2;
-  stroke-opacity: 0.7;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 1.6s ease 2.2s;
-}
-
-.in-view .route { stroke-dashoffset: 0; }
-.traveler { fill: #fff7e0; opacity: 0; filter: drop-shadow(0 0 4px #c5a36a); transition: opacity 0.6s ease 3.2s; }
-.in-view .traveler { opacity: 1; }
-
-.leader {
-  stroke: var(--gold);
-  stroke-opacity: 0;
-  stroke-width: 1;
-  stroke-dasharray: 3 3;
-  transition: stroke-opacity 0.8s ease, stroke-width 0.3s;
-}
-.in-view .leader { stroke-opacity: 0.5; animation: dashFlow 1.4s linear infinite; }
-.in-view .leader.on { stroke-opacity: 1; stroke-width: 1.4; }
-.in-view .leader.dim { stroke-opacity: 0.18; }
-
-@keyframes dashFlow { to { stroke-dashoffset: -12; } }
-
-.loc { opacity: 0; transition: opacity 0.9s ease; cursor: pointer; }
-.in-view .loc { opacity: 1; }
-.in-view .loc.dim { opacity: 0.45; }
-
-.loc .core { fill: var(--gold); stroke: #111; stroke-width: 1.5; }
-.loc .halo { fill: rgba(197,163,106,0.16); }
-
-.loc .ring {
-  fill: none;
-  stroke: var(--gold);
-  stroke-width: 1.2;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ringPulse 2.6s ease-out infinite;
-}
-
-@keyframes ringPulse {
-  0%   { transform: scale(1);   opacity: 0.9; }
-  100% { transform: scale(5.5); opacity: 0; }
-}
-
-.pill {
-  fill: rgba(17,17,17,0.88);
-  stroke: rgba(197,163,106,0.35);
-  stroke-width: 1;
-  transition: stroke 0.3s, fill 0.3s;
-}
-
-.loc.on .pill { stroke: var(--gold); fill: #1a1712; }
-
-.pill-name { font-size: 12.5px; font-weight: 700; fill: #f4f1ea; letter-spacing: 0.02em; }
-.pill-note { font-size: 9.5px; fill: #a8a08f; }
-
-.map-legend {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  justify-content: flex-end;
-  margin-top: 8px;
-  font-size: 12px;
-  color: #8f8f8f;
-  letter-spacing: 0.04em;
-}
-
-.legend-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--gold);
-  box-shadow: 0 0 0 4px rgba(197,163,106,0.18);
 }
 
 /* ============================================================

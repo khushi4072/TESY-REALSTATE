@@ -49,6 +49,9 @@
             :key="src"
             :src="src"
             alt="Farmhouse estate"
+            loading="eager"
+            decoding="sync"
+            fetchpriority="high"
             :class="{
               show: i === villaIdx,
               prev: hasCycled && i === (villaIdx + VILLA_IMAGES.length - 1) % VILLA_IMAGES.length
@@ -68,7 +71,7 @@
       <div class="sc" :class="st(0.03, 0.09)">
         <span class="kicker rv">Verified & Clear Title</span>
         <h2 class="gold huge rv" style="transition-delay: .15s">Farmland</h2>
-        <p class="serif big rv" style="transition-delay: .38s">Wellness & Legacy Living — Recommended by Doctors</p>
+        <p class="serif big rv" style="transition-delay: .38s">Wellness & Legacy Living <span class="recommended-highlight">Recommended by Doctors</span></p>
         <i class="rule rv" style="transition-delay: .65s"></i>
       </div>
 
@@ -93,29 +96,71 @@
         </ul>
       </div>
 
-      <div class="sc center" :class="seqDone && sp >= 0.55 ? 'on' : 'pre'">
+      <div class="locations" :class="st(0.55, 0.78)">
+        <div class="locations-header">
+          <span class="kicker">Prime locations</span>
+          <h2>Explore Our Locations</h2>
+          <NuxtLink to="/what-are-your-interests" class="interests-link">
+            What Are Your Interests? <span aria-hidden="true">→</span>
+          </NuxtLink>
+        </div>
+        <div class="locations-layout">
+          <div class="map-pane">
+            <IndiaLocationMap
+              :locations="mapLocations"
+              :active-loc="activeLocation"
+              @focus="activeLocation = $event"
+              @clear="activeLocation = null"
+            />
+          </div>
+          <div class="location-grid">
+            <article
+              v-for="location in locationCards"
+              :key="location.name"
+              class="location-card"
+              role="button"
+              tabindex="0"
+              :aria-label="`Highlight ${location.name} on the map`"
+              :style="{ backgroundImage: `url(${location.image})` }"
+              @mouseenter="activeLocation = location.key"
+              @mouseleave="activeLocation = null"
+              @focus="activeLocation = location.key"
+              @blur="activeLocation = null"
+              @click="activeLocation = location.key"
+              @keydown.enter="activeLocation = location.key"
+              @keydown.space.prevent="activeLocation = location.key"
+            >
+              <span>{{ location.name }}</span>
+            </article>
+          </div>
+        </div>
+      </div>
+
+      <div class="sc center" :class="seqDone && sp >= 0.78 ? 'on' : 'pre'">
         <span class="kicker rv">Signature estate living</span>
         <h2 class="gold rv">Connect With Us</h2>
         <p class="serif rv">Walk the estate, meet the team, and experience it firsthand.</p>
-        <div class="ctas rv">
-          <a class="cta" :href="CTA_LINK" @click="$emit('cta')">Book a Private Visit</a>
-          <a class="cta alt" :href="'tel:' + PHONE.replace(/\s/g, '')">{{ PHONE }}</a>
-        </div>
+      </div>
+      <div class="consultation-tabs" :class="{ visible: seqDone && sp >= 0.03 }">
+        <button type="button" class="consultation-tab paid" @click="openConsultation('paid')">Paid Consultation</button>
+        <button type="button" class="consultation-tab free" @click="openConsultation('free')">Free Consultation</button>
       </div>
       <span v-if="seqDone && sp < 0.03" class="cue">Scroll ↓</span>
       <i class="prog" :style="{ transform: `scaleX(${sp})` }"></i>
     </div>
+    <HeroConsultationModal :open="modalOpen" :mode="consultationMode" @close="modalOpen = false" />
   </section>
 </template>
 
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
-defineEmits(['cta'])
 
-const PHONE = '+91 00000 00000'
-const CTA_LINK = '#contact'
 // order: 2nd image first, 3rd image second, 1st image third
-const VILLA_IMAGES = ['/images/farm2.jpeg', '/images/farm3.jpeg', '/images/farm1.jpeg']
+const VILLA_IMAGES = [
+  '/images/IMG_9996-scaled.jpg',
+  '/images/IMG_0112-scaled.jpg',
+  '/images/IMG_9984-scaled-e1754563184490.jpg',
+]
 // Unsplash photos; if one fails to load, your local image shows instead
 const url = (id) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&crop=entropy&q=75&w=1080&h=1800`
 const points = [
@@ -123,6 +168,16 @@ const points = [
   { id: '1562276400-da9c38382068', local: '/images/why2.jpeg', t: 'Silence that restores', d: 'Birdsong at dawn and starry nights let the mind slow down.' },
   { id: '1560493676-04071c5f467b', local: '/images/why3.jpeg', t: 'Living soil, natural water', d: 'Fertile grounds and clean groundwater, ready for your own harvest.' },
   { id: '1708010395770-f0d0aee784ac', local: '/images/why4.jpeg', t: 'Room to live', d: 'Open spaces and wide skies for morning walks and long weekends.' },
+]
+const mapLocations = [
+  { key: 'noida', name: 'Noida', note: 'Delhi NCR growth corridor', lon: 77.39, lat: 28.54, side: 'left', lx: -40, ly: 106 },
+  { key: 'vrindavan', name: 'Vrindavan', note: 'Spiritual corridor', lon: 77.7, lat: 27.58, side: 'right', lx: 250, ly: 154 },
+  { key: 'dehradun', name: 'Dehradun', note: 'Serene foothills', lon: 78.03, lat: 30.32, side: 'right', lx: 250, ly: 56 },
+]
+const locationCards = [
+  { key: 'noida', name: 'Noida', image: 'https://images.unsplash.com/photo-1524230572899-a752b3835840?auto=format&fit=crop&w=900&q=80' },
+  { key: 'vrindavan', name: 'Vrindavan', image: 'https://images.unsplash.com/photo-1564507592333-c60657eea523?auto=format&fit=crop&w=900&q=80' },
+  { key: 'dehradun', name: 'Dehradun', image: 'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=80' },
 ]
 const VILLA = [
   ['M100 560H1100', 0], ['M340 462V560M840 450V560M340 560H840', 0],
@@ -140,6 +195,12 @@ const VILLA = [
 const curtainRef = ref(null), sketchRef = ref(null), track = ref(null)
 const drag = ref(0), gone = ref(false), introOn = ref(false), seqDone = ref(false)
 const sketchT = ref(0), villaT = ref(0), sp = ref(0), villaIdx = ref(0), hasCycled = ref(false)
+const activeLocation = ref(null)
+const modalOpen = ref(false), consultationMode = ref('paid')
+const openConsultation = (mode) => {
+  consultationMode.value = mode
+  modalOpen.value = true
+}
 const clamp = (v) => Math.min(1, Math.max(0, v))
 const st = (a, b) => (!seqDone.value || sp.value < a ? 'pre' : sp.value < b ? 'on' : 'post')
 const intro = computed(() => (!introOn.value ? 'pre' : villaT.value < 0.05 && sp.value < 0.03 ? (sketchT.value > 0 ? 'on up' : 'on') : 'post'))
@@ -338,8 +399,8 @@ onBeforeUnmount(() => {
 .villa-motion img.show { opacity: 1; z-index: 2; }
 .live img.prev { animation: pan 8s linear both; }
 .live img.show { animation: pan 8s linear both, reveal 1.4s cubic-bezier(.7, 0, .2, 1) both; }
-@keyframes reveal { from { clip-path: circle(0% at 50% 60%); } to { clip-path: circle(150% at 50% 60%); } }
-@keyframes pan { from { object-position: 15% 50%; transform: scale(1.16); } to { object-position: 85% 50%; transform: scale(1); } }
+@keyframes reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes pan { from { object-position: 15% 50%; transform: translateZ(0) scale(1.04); } to { object-position: 85% 50%; transform: translateZ(0) scale(1); } }
 .sketch { z-index: 7; }
 .sc { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 6vw; pointer-events: none; transition: transform 1s; }
 .sc.center.on { pointer-events: auto; }
@@ -352,9 +413,14 @@ h1, h2 { font: 900 clamp(2.1rem, 6vw, 5.2rem)/1.1 'Cinzel', serif; letter-spacin
 .gold { background: linear-gradient(110deg, #a87618, #e7bc44 25%, #fff8cb 50%, #dfb238 75%, #a87618); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .pre-title, .serif { font: italic 600 clamp(1.3rem, 2.8vw, 2.3rem) 'Cormorant Garamond', serif; color: #f8eed4; }
 .kicker { font-size: .72rem; letter-spacing: .34em; text-transform: uppercase; color: #f0ca5d; }
-.ctas { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 28px; }
-.cta { padding: 14px 30px; border-radius: 999px; font-weight: 700; font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; text-decoration: none; color: #181104; background: linear-gradient(110deg, #c99624, #f9dc7a, #c99624); }
-.cta.alt { background: #120e07; color: #f6d36b; border: 1px solid #e7bc44; }
+.consultation-tabs { position: absolute; inset: 0; z-index: 40; pointer-events: none; opacity: 0; transition: opacity .45s ease; }
+.consultation-tabs.visible { opacity: 1; pointer-events: auto; }
+.consultation-tab { position: absolute; top: 50%; z-index: 40; padding: 13px 18px; border: 1px solid #f0ca5d; background: rgba(18, 14, 7, .92); color: #f6d36b; font: 700 .72rem/1 'Montserrat', sans-serif; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; box-shadow: 0 10px 30px rgba(0,0,0,.5); transition: background .25s, color .25s, transform .25s; }
+.consultation-tab.paid { left: 0; border-left: 0; border-radius: 0 999px 999px 0; transform: translateY(-50%) translateX(-8px); }
+.consultation-tab.free { right: 0; border-right: 0; border-radius: 999px 0 0 999px; transform: translateY(-50%) translateX(8px); }
+.consultation-tab:hover, .consultation-tab:focus-visible { background: #f0ca5d; color: #181104; }
+.consultation-tab.paid:hover, .consultation-tab.paid:focus-visible { transform: translateY(-50%) translateX(0); }
+.consultation-tab.free:hover, .consultation-tab.free:focus-visible { transform: translateY(-50%) translateX(0); }
 .prog { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 9998; transform-origin: left; background: #f9dc7a; }
 .wc { position: absolute; inset: 0; z-index: 20; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: 4vh; padding: 5vh 5vw; pointer-events: none; color: #fffaf0; background: radial-gradient(ellipse at 50% 0%, #1d3020, #0a100b 70%); opacity: 0; transition: opacity .6s ease; }
 .wc.on { opacity: 1; pointer-events: auto; }
@@ -376,6 +442,37 @@ h1, h2 { font: 900 clamp(2.1rem, 6vw, 5.2rem)/1.1 'Cinzel', serif; letter-spacin
 .wc b { display: block; font: 700 clamp(1.05rem, 1.6vw, 1.45rem)/1.2 'Cormorant Garamond', serif; color: #ffd982; }
 .wc span { display: block; margin-top: 6px; font: 500 .85rem/1.5 'Montserrat', sans-serif; color: #e9e4d6; }
 
+.locations {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(18px, 3vh, 34px);
+  padding: clamp(28px, 5vh, 64px) clamp(24px, 5vw, 72px);
+  overflow-y: auto;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at 18% 40%, #243226, #09100c 72%);
+  color: #fffaf0;
+  transition: opacity .6s ease;
+}
+
+.locations.on { opacity: 1; pointer-events: auto; }
+.locations-header { text-align: center; }
+.locations-header h2 { margin-top: 8px; font: 600 clamp(2rem, 4vw, 3.8rem)/1 'Cormorant Garamond', serif; }
+.interests-link { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; padding: 10px 16px; border: 1px solid rgba(240,202,93,.58); border-radius: 999px; color: #f8d978; font: 700 .72rem/1 'Montserrat', sans-serif; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; background: rgba(8,12,9,.62); transition: background .25s, color .25s, transform .25s; }
+.interests-link:hover, .interests-link:focus-visible { background: #f0ca5d; color: #181104; transform: translateY(-2px); outline: none; }
+.locations-layout { flex: 1; min-height: 0; width: 100%; max-width: 1320px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: center; }
+.map-pane { width: 100%; min-width: 0; }
+.location-grid { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 1.6vw, 20px); }
+.location-card { position: relative; min-height: clamp(150px, 25vh, 270px); display: flex; align-items: flex-end; overflow: hidden; border: 1px solid rgba(242,199,102,.45); border-radius: 18px; background-size: cover; background-position: center; box-shadow: 0 18px 40px rgba(0,0,0,.42); isolation: isolate; }
+.location-card::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, transparent 30%, rgba(5,7,5,.92)); transition: background .35s ease; }
+.location-card:hover::before { background: linear-gradient(180deg, rgba(5,7,5,.05), rgba(5,7,5,.95)); }
+.location-card span { width: 100%; padding: 16px 18px; color: #fff8e4; font: 700 clamp(1.15rem, 2vw, 1.55rem)/1 'Cormorant Garamond', serif; letter-spacing: .04em; }
+.location-card:last-child { grid-column: span 2; min-height: clamp(130px, 19vh, 210px); }
+
 @media (max-width: 768px) {
   .wc { gap: 2vh; padding: calc(3vh + env(safe-area-inset-top, 0px)) 12px calc(2vh + env(safe-area-inset-bottom, 0px)); }
   .wc ul { max-height: 720px; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -383,6 +480,18 @@ h1, h2 { font: 900 clamp(2.1rem, 6vw, 5.2rem)/1.1 'Cinzel', serif; letter-spacin
   .wc .txt { padding: 8px 10px 10px; }
   .wc b { font-size: 1rem; }
   .wc span { font-size: .68rem; line-height: 1.4; margin-top: 3px; }
+  .consultation-tab { top: auto; bottom: max(18px, env(safe-area-inset-bottom, 0px)); padding: 12px 14px; font-size: .62rem; }
+  .consultation-tab.paid { left: 0; transform: translateX(-8px); }
+  .consultation-tab.free { right: 0; transform: translateX(8px); }
+  .consultation-tab.paid:hover, .consultation-tab.paid:focus-visible,
+  .consultation-tab.free:hover, .consultation-tab.free:focus-visible { transform: translateX(0); }
+  .locations { gap: 18px; padding: calc(18px + env(safe-area-inset-top, 0px)) 12px calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .locations-header h2 { font-size: clamp(1.7rem, 8vw, 2.6rem); }
+  .locations-layout { display: flex; flex-direction: column; gap: 18px; }
+  .map-pane { max-width: 560px; margin: 0 auto; }
+  .location-grid { width: 100%; flex: none; gap: 10px; }
+  .location-card { min-height: clamp(130px, 22vh, 190px); border-radius: 14px; }
+  .location-card span { padding: 12px 14px; font-size: 1.1rem; }
 }
 @media (max-height: 500px) {
   .wc { gap: 8px; padding: 10px 16px; }
@@ -391,6 +500,7 @@ h1, h2 { font: 900 clamp(2.1rem, 6vw, 5.2rem)/1.1 'Cinzel', serif; letter-spacin
   .wc ul { grid-template-columns: repeat(4, 1fr); grid-template-rows: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .wc li, .wc article, .wc .pic .shot, .wc .pic::after { transition: none !important; transform: none !important; } .wc .pic::after { display: none; } }
+@media (prefers-reduced-motion: reduce) { .locations { transition: none; } }
 @media (max-width: 768px) and (orientation: portrait) {
   .wc li { transform: translate(-70px, 60px) rotate(-10deg) scale(.8); }
   .wc li:nth-child(even) { transform: translate(70px, 60px) rotate(10deg) scale(.8); }
@@ -404,6 +514,7 @@ h1, h2 { font: 900 clamp(2.1rem, 6vw, 5.2rem)/1.1 'Cinzel', serif; letter-spacin
 h2.huge { font-size: clamp(2.2rem, 5.5vw, 4.7rem); line-height: 1.08; padding: .05em .2em; }
 .kicker { display: block; }
 .serif.big { font-style: italic; font-weight: 500; font-size: clamp(1.55rem, 3.1vw, 2.5rem); letter-spacing: .04em; margin-top: 6px; }
+.recommended-highlight { display: inline-block; padding: .08em .18em; border-radius: .22em; background: linear-gradient(110deg, rgba(231,188,68,.18), rgba(255,248,203,.32), rgba(223,178,56,.18)); color: #ffe59a; font-weight: 700; text-shadow: 0 2px 14px rgba(0,0,0,.85); }
 .rule { display: block; width: min(240px, 46vw); height: 1.5px; margin: 1.35rem auto 0; background: linear-gradient(90deg, transparent, #f0ca5d, #fff5be, #f0ca5d, transparent); }
 .wc .shot { position: absolute; inset: 0; background-size: cover; background-position: center; }
 .cue { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 30; font-size: .65rem; letter-spacing: .2em; text-transform: uppercase; color: #f6d882; text-shadow: 0 2px 8px #000; pointer-events: none; animation: nudge 1.4s ease-in-out infinite alternate; }
