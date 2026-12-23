@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { directors } from '~/data/site'
+import { locations } from '~/data/locations'
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 
 useHead({
@@ -294,28 +295,6 @@ const view = ref<'panels' | 'map'>('panels')
 const activePanel = ref<string>('noida')
 const activeLoc = ref<string | null>(null)
 
-// img: replace with real photos of each location
-const locations = [
-  {
-    key: 'noida', name: 'Noida', note: 'Delhi NCR growth corridor',
-    blurb: 'A growth corridor where land holds its value, minutes from the city.',
-    img: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1000&q=80',
-    lon: 77.39, lat: 28.54, side: 'left', lx: -40, ly: 106,
-  },
-  {
-    key: 'vrindavan', name: 'Vrindavan', note: 'Spiritual corridor',
-    blurb: 'Temple lanes and a calmer pace, close to the spiritual heart of the region.',
-    img: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1000&q=80',
-    lon: 77.7, lat: 27.58, side: 'right', lx: 250, ly: 154,
-  },
-  {
-    key: 'dehradun', name: 'Dehradun', note: 'Serene foothills',
-    blurb: 'Quiet foothills where daily life slows down and the air turns clean.',
-    img: 'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1000&q=80',
-    lon: 78.03, lat: 30.32, side: 'right', lx: 250, ly: 56,
-  },
-]
-
 const markers = computed(() =>
   locations.map((location, i) => ({ ...location, i })),
 )
@@ -542,6 +521,7 @@ const focusLoc = (key: string) => {
           </div>
         </div>
       </div>
+      <PhotoCredits />
     </section>
 
     <!-- ========== DIRECTORS (Leadership) ========== -->

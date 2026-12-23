@@ -182,7 +182,7 @@ const values = [
 .hero-image, .hero-shade { position: absolute; inset: 0; }
 .hero-image { background: url('/images/IMG_0112-scaled.jpg') center 54% / cover no-repeat; transform: scale(1.015); }
 .hero-shade { background: linear-gradient(90deg, rgba(10,18,29,.83) 0%, rgba(10,18,29,.53) 52%, rgba(10,18,29,.1) 100%), linear-gradient(0deg, rgba(10,18,29,.55), transparent 35%); }
-.hero-content { position: relative; z-index: 1; width: 100%; padding-top: clamp(72px, 9vw, 110px); padding-bottom: clamp(28px, 4vw, 48px); }
+.hero-content { position: relative; z-index: 1; width: min(1280px, 100% - 32px); padding-top: clamp(72px, 9vw, 110px); padding-bottom: clamp(28px, 4vw, 48px); }
 .eyebrow { display: flex; align-items: center; gap: 12px; color: rgba(255,255,255,.82); font-size: 11px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
 .eyebrow > span { flex: none; width: 30px; height: 1px; background: var(--gold); }
 .eyebrow.dark { color: #78818a; }

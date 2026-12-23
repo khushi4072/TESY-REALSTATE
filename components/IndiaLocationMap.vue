@@ -10,10 +10,17 @@ type Location = {
   ly: number
 }
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   locations: Location[]
   activeLoc: string | null
-}>()
+  // false holds the draw-in animation until the parent shows the map
+  visible?: boolean
+  // on phones, drop the side labels so the map itself fills the width
+  large?: boolean
+}>(), { visible: true, large: false })
+
+const phone = ref(false)
+const zoomed = computed(() => props.large && phone.value)
 
 const emit = defineEmits<{
   focus: [key: string]
@@ -72,8 +79,8 @@ const routePath = computed(() => {
     .join(' ')
 })
 
-onMounted(() => {
-  if (!frame.value) return
+function startObserver() {
+  if (observer || !frame.value || !props.visible) return
   observer = new IntersectionObserver(([entry]) => {
     if (entry.isIntersecting) {
       frame.value?.classList.add('in-view')
@@ -81,16 +88,22 @@ onMounted(() => {
     }
   }, { threshold: 0.25 })
   observer.observe(frame.value)
+}
+
+onMounted(() => {
+  phone.value = matchMedia('(max-width: 768px) and (orientation: portrait)').matches
+  startObserver()
 })
+watch(() => props.visible, startObserver)
 
 onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
-  <div ref="frame" class="map-frame">
+  <div ref="frame" class="map-frame" :class="{ zoomed }">
     <div class="radar" aria-hidden="true"></div>
 
-    <svg viewBox="-50 0 500 420" class="india-svg" role="img" aria-label="Map of India showing VD Vanchers locations">
+    <svg :viewBox="zoomed ? '-6 2 424 416' : '-50 0 500 420'" class="india-svg" role="img" aria-label="Map of India showing VD Vanchers locations">
       <defs>
         <pattern id="vd-dots" width="7" height="7" patternUnits="userSpaceOnUse">
           <circle cx="3.5" cy="3.5" r="0.9" fill="#c5a36a" />
@@ -116,7 +129,7 @@ onBeforeUnmount(() => observer?.disconnect())
         <animateMotion :path="routePath" dur="5s" repeatCount="indefinite" />
       </circle>
 
-      <g class="leaders">
+      <g v-if="!zoomed" class="leaders">
         <line
           v-for="marker in markers"
           :key="`leader-${marker.key}`"
@@ -151,9 +164,12 @@ onBeforeUnmount(() => observer?.disconnect())
         <circle :cx="marker.x" :cy="marker.y" r="10" class="halo" />
         <circle :cx="marker.x" :cy="marker.y" r="4.5" class="core" />
 
-        <rect :x="marker.lx" :y="marker.ly" :width="PILL_W" :height="PILL_H" rx="3" class="pill" />
-        <text :x="marker.lx + 12" :y="marker.ly + 16" class="pill-name">{{ marker.name }}</text>
-        <text :x="marker.lx + 12" :y="marker.ly + 30" class="pill-note">{{ marker.note }}</text>
+        <template v-if="!zoomed">
+          <rect :x="marker.lx" :y="marker.ly" :width="PILL_W" :height="PILL_H" rx="3" class="pill" />
+          <text :x="marker.lx + 12" :y="marker.ly + 16" class="pill-name">{{ marker.name }}</text>
+          <text :x="marker.lx + 12" :y="marker.ly + 30" class="pill-note">{{ marker.note }}</text>
+        </template>
+        <text v-else :x="marker.x + 18" :y="marker.y + 7" class="zoom-name">{{ marker.name }}</text>
       </g>
     </svg>
 
@@ -261,6 +277,14 @@ onBeforeUnmount(() => observer?.disconnect())
 }
 
 .loc.on .pill { stroke: var(--gold); fill: #1a1712; }
+/* focus shows on the label itself instead of a box around the whole pin */
+.loc:focus { outline: none; }
+.loc:focus-visible .pill { stroke: #fff8cb; stroke-width: 2; }
+
+/* phones: only the active location is named, beside its pin */
+.zoom-name { font-size: 23px; font-weight: 700; fill: #f8d978; stroke: #0d140f; stroke-width: 5px; paint-order: stroke; opacity: 0; transition: opacity .3s; pointer-events: none; }
+.loc.on .zoom-name { opacity: 1; }
+.zoomed .loc.on .core { fill: #fff2c4; }
 
 .pill-name { font-size: 12.5px; font-weight: 700; fill: #f4f1ea; letter-spacing: 0.02em; }
 .pill-note { font-size: 9.5px; fill: #a8a08f; }

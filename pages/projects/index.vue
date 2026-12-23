@@ -164,7 +164,7 @@ const countFor = (tab: string) =>
 }
 .hero-inner {
   position: relative;
-  width: 100%;
+  width: min(1280px, 100% - 32px);
 }
 .hero h1 {
   max-width: 760px;

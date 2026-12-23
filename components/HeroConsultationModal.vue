@@ -31,11 +31,16 @@ const errorMsg = ref('')
 let previousOverflow = ''
 
 const isPaid = computed(() => props.mode === 'paid')
-const title = computed(() => isPaid.value ? 'Paid Consultation' : 'Free Consultation')
+const title = computed(() => {
+  if (isPaid.value) return 'Paid Consultation'
+  // Opened from an interest option: the title follows the chosen interest.
+  if (props.initialInterest) return `${form.interest || props.initialInterest} Consultation`
+  return 'Free Consultation'
+})
 const interestOptions = computed(() =>
   isPaid.value
     ? ['Rental', 'Lifestyle', 'Investment', 'Entry', 'Exit', 'Property Portfolio']
-    : ['Rental', 'Lifestyle', 'Investment', 'Entry and Exit', 'Property Portfolio'],
+    : ['Rental', 'Lifestyle', 'Investment', 'Entry & Exit', 'Property Portfolio'],
 )
 const investmentOptions = computed(() =>
   isPaid.value
@@ -416,4 +421,26 @@ legend {
     padding: 22px 18px 18px;
   }
 }
+/* phones: a small centred card that fits one screen; 16px inputs stop iOS from zooming in */
+@media (max-width: 560px) {
+  .hero-consultation-overlay { padding: 14px; animation: fade .25s ease both; }
+  .hero-consultation-modal { width: min(350px, 100%); max-height: calc(100dvh - 28px); padding: 18px 16px 16px; border-radius: 20px; animation: sheet .35s cubic-bezier(.2, .9, .25, 1) both; }
+  .close { top: 10px; right: 10px; width: 36px; height: 36px; font-size: 22px; }
+  .eyebrow, .intro { display: none; }
+  h2 { margin-bottom: 14px; padding-right: 40px; font-size: 1.5rem; line-height: 1.15; }
+  form { gap: 11px; }
+  .field-grid { grid-template-columns: 1fr 1fr; gap: 9px; }
+  label, legend { font-size: .64rem; letter-spacing: .04em; }
+  label:not(.badge) { gap: 4px; min-width: 0; }
+  input[type='text'], input[type='tel'], input[type='email'] { height: 40px; padding: 0 10px; border-radius: 10px; font-size: 16px; }
+  input::placeholder { font-size: .8rem; }
+  legend { margin-bottom: 6px; }
+  .badges { gap: 6px; }
+  .badge span { padding: 9px 10px; font-size: .7rem; letter-spacing: 0; }
+  .badge:active span { transform: scale(.95); }
+  .submit { min-height: 42px; padding: 10px 14px; font-size: .74rem; letter-spacing: .04em; }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes sheet { from { opacity: 0; transform: translateY(24px) scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .hero-consultation-overlay, .hero-consultation-modal { animation: none; } }
 </style>
