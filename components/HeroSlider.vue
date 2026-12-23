@@ -120,21 +120,38 @@
           </div>
           <LocationSpotlight class="place-pane" :location="activePlace" />
           <div class="location-badges">
-            <!-- the second set is only shown on phones, where the badges loop right to left -->
-            <div v-for="set in 2" :key="set" class="badge-set" :class="{ copy: set === 2 }" :aria-hidden="set === 2 || undefined">
-              <button
-                v-for="location in locations"
-                :key="location.key"
-                type="button"
-                :tabindex="set === 2 ? -1 : undefined"
-                :class="{ now: location.key === activeLocation }"
-                @mouseenter="activeLocation = location.key"
-                @focus="activeLocation = location.key"
-                @click="activeLocation = location.key"
-              >{{ location.name }}</button>
+            <button
+              v-for="location in locations"
+              :key="location.key"
+              type="button"
+              :class="{ now: location.key === activeLocation }"
+              @mouseenter="activeLocation = location.key"
+              @focus="activeLocation = location.key"
+              @click="activeLocation = location.key"
+            >{{ location.name }}</button>
+          </div>
+          <div class="loc-grid">
+            <div
+              v-for="(location, i) in locations"
+              :key="location.key"
+              class="loc-card"
+              :class="{ now: location.key === activeLocation }"
+              :style="{ '--i': i }"
+              tabindex="0"
+              role="button"
+              :aria-label="`Highlight ${location.name} on the map`"
+              @mouseenter="activeLocation = location.key"
+              @focusin="activeLocation = location.key"
+              @click="activeLocation = location.key"
+              @keydown.enter.prevent="activeLocation = location.key"
+              @keydown.space.prevent="activeLocation = location.key"
+            >
+              <img :src="location.img" :alt="`${location.place}, ${location.name}`" loading="eager" decoding="async" draggable="false" />
+              <span class="loc-name">{{ location.name }}</span>
             </div>
           </div>
         </div>
+        <PhotoCredits class="location-credits" />
       </div>
 
       <a v-if="seqDone && sp < 0.03" href="#connect" class="cue">Jump to Bottom <span aria-hidden="true">↓</span></a>
@@ -469,8 +486,6 @@ h1, h2 { font: 900 clamp(2.1rem, 6vw, 5.2rem)/1.1 'Cinzel', serif; letter-spacin
 .locations-layout { flex: 1; min-height: 0; width: 100%; max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; align-items: center; gap: 18px clamp(20px, 3vw, 48px); }
 .place-pane { min-height: 300px; max-height: 620px; }
 .location-badges { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-.badge-set { display: contents; }
-.badge-set.copy { display: none; }
 .location-badges button { min-height: 42px; padding: 10px 20px; border: 1px solid rgba(240,202,93,.5); border-radius: 999px; background: rgba(18,24,18,.8); color: #f8eed4; font: 600 .86rem/1 'Montserrat', sans-serif; cursor: pointer; transition: background .3s ease, color .3s ease, transform .2s ease; }
 .location-badges button.now { background: linear-gradient(110deg, #cf9b30, #f3d678); color: #1d1405; }
 .location-badges button:active { transform: scale(.95); }
@@ -585,8 +600,6 @@ h1.intro-title { font-size: clamp(2.2rem, 6.4vw, 5.6rem); line-height: 1.15; max
   .locations-layout { grid-template-rows: auto auto minmax(0, 1fr); gap: 10px; }
   .map-pane { width: min(100vw, 560px, (100dvh - 372px) * 1.04); max-width: none; margin: 0 -14px; }
   .location-badges { grid-row: 2; flex-wrap: nowrap; justify-content: flex-start; gap: 0; margin: 0 -14px; overflow: hidden; }
-  .badge-set, .badge-set.copy { display: flex; flex: none; gap: 8px; padding-right: 8px; animation: badge-belt 18s linear infinite; }
-  .locations:not(.on) .badge-set, .location-badges:active .badge-set { animation-play-state: paused; }
   .location-badges button { min-height: 34px; padding: 8px 14px; font-size: .78rem; white-space: nowrap; }
   .place-pane { grid-row: 3; width: auto; height: 100%; min-height: 0; margin: 0 14px; }
 
@@ -618,15 +631,68 @@ h1.intro-title { font-size: clamp(2.2rem, 6.4vw, 5.6rem); line-height: 1.15; max
   .place-pane { min-height: 0; }
 }
 @keyframes camera-pan { from { transform: translateX(calc((100vw - 150dvh) * .12)); } to { transform: translateX(calc((100vw - 150dvh) * .88)); } }
-@keyframes badge-belt { to { transform: translateX(-100%); } }
 @media (max-width: 768px) and (orientation: portrait) and (prefers-reduced-motion: reduce) {
   .location-badges { overflow-x: auto; }
-  .badge-set { animation: none; }
-  .badge-set.copy { display: none; }
 }
 @keyframes fill { to { transform: none; } }
 @keyframes nudge-soft { to { transform: translateY(-5px); } }
 @media (prefers-reduced-motion: reduce) { .hint-touch, .cue span, .villa-steps i.now::after { animation: none; } }
+
+/* ===== Location grid ===== */
+.loc-grid { display: none; }
+.location-credits { display: none; }
+
+@media (min-width: 769px) and (min-height: 501px) {
+  .locations { overflow: hidden; }
+  .locations-layout { grid-template-rows: minmax(0, 1fr); }
+  .locations-layout > .place-pane,
+  .locations-layout > .location-badges { display: none; }
+  .map-pane { grid-column: 1; grid-row: 1; max-width: min(100%, calc((100dvh - 200px) * 1.19)); }
+
+  .loc-grid {
+    grid-column: 2; grid-row: 1;
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr);
+    gap: 14px; width: 100%; height: 100%; min-height: 360px; max-height: 620px;
+  }
+  .loc-card { position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: 18px; border: 2px solid rgba(240,202,93,.3); cursor: pointer; opacity: 0; isolation: isolate; transition: border-color .3s ease, box-shadow .3s ease, translate .3s ease; }
+  .loc-card:focus-visible { outline: 2px solid #fff8cb; outline-offset: 3px; }
+  .loc-card > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .65s cubic-bezier(.22,1,.36,1); }
+  .loc-card.now, .loc-card:hover { border-color: #f0ca5d; box-shadow: 0 14px 30px rgba(240,202,93,.3); translate: 0 -4px; }
+  .loc-card.now > img, .loc-card:hover > img { transform: scale(1.08); }
+  .loc-card::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%); transform: translateX(-110%); }
+  .loc-card.now::after { animation: loc-shine 1.8s ease-in-out infinite; }
+  .loc-name { position: absolute; inset: auto 0 0; z-index: 3; padding: 40px 16px 14px; background: linear-gradient(0deg, rgba(5,7,5,.94), rgba(5,7,5,.5) 58%, transparent); color: #fffaf0; font: 700 clamp(.92rem, 1.35vw, 1.15rem)/1 'Montserrat', sans-serif; letter-spacing: .05em; text-align: left; }
+  .locations.on .loc-card { animation: card-in .7s cubic-bezier(.22,1,.36,1) calc(var(--i) * 120ms + 200ms) both; }
+
+  .location-credits { display: block; position: absolute; bottom: 5px; left: 50%; z-index: 5; width: auto; max-width: 90%; margin: 0; transform: translateX(-50%); }
+  .location-credits :deep(summary) { padding: 3px 8px; }
+  .location-credits :deep(p) { max-width: 820px; margin: 0; }
+}
+
+@keyframes card-in { from { opacity: 0; transform: translateY(40px) scale(.85); } to { opacity: 1; transform: none; } }
+@keyframes loc-shine { 0% { transform: translateX(-110%); } 60%, 100% { transform: translateX(110%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .locations.on .loc-card,
+  .loc-card.now::after { animation: none; }
+  .locations.on .loc-card { opacity: 1; }
+}
+
+@media (max-width: 768px) and (orientation: portrait) {
+  .locations .place-pane,
+  .locations .loc-grid { display: none !important; }
+
+  .locations .locations-layout { display: flex !important; flex-direction: column; justify-content: center; gap: 20px; }
+
+  /* map bada aur saaf */
+  .locations .map-pane { display: block !important; width: 100% !important; max-width: 560px !important; min-height: 320px; margin: 0 !important; }
+  .map-pane :deep(.map-frame),
+  .map-pane :deep(svg) { display: block; width: 100%; opacity: 1 !important; visibility: visible !important; }
+
+  /* saare badges ek saath, bina side scroll */
+  .locations .location-badges { display: flex !important; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100% !important; margin: 0 !important; padding: 0 26px; box-sizing: border-box; overflow: visible; }
+  .locations .location-badges button { flex: 0 0 auto; }
+}
 </style>
 
 <style>
