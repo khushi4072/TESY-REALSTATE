@@ -9,7 +9,7 @@ const onScroll = () => { scrolled.value = window.scrollY > 40 }
 const close = () => { open.value = false }
 const toggle = () => { open.value = !open.value }
 const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
-const onResize = () => { if (window.innerWidth > 1100) close() }
+const onResize = () => { if (window.innerWidth > 1250) close() }
 
 /* Page change hote hi menu band, aur menu khula ho to page scroll lock */
 watch(() => route.fullPath, close)
@@ -102,8 +102,8 @@ onBeforeUnmount(() => {
 .logo { flex: none; display: flex; align-items: center; background: #fff; isolation: isolate; }
 .logo :deep(img), .logo :deep(svg) { display: block; width: auto; max-width: none; height: clamp(46px, 5vw, 66px); object-fit: contain; opacity: 1; filter: none; mix-blend-mode: normal; transition: height .3s; }
 .scrolled .logo :deep(img), .scrolled .logo :deep(svg) { height: clamp(40px, 4.2vw, 54px); }
-.nav { display: flex; align-items: center; justify-content: flex-end; gap: clamp(16px, 2vw, 34px); min-width: 0; }
-.nav-link { position: relative; padding: 6px 0; font-size: 13.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; color: var(--navy-900); }
+.nav { display: flex; align-items: center; justify-content: flex-end; gap: 16px; min-width: 0; }
+.nav-link { position: relative; padding: 6px 0; font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; color: var(--navy-900); }
 .nav-link i { display: none; }
 .nav-link::after { content: ''; position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: var(--gold); transition: width .25s; }
 .nav-link:hover::after, .nav-link.router-link-exact-active::after { width: 100%; }
@@ -113,12 +113,11 @@ onBeforeUnmount(() => {
 
 /* Laptop: thoda tight, taaki zyada links bhi fit ho jayein */
 @media (max-width: 1280px) {
-  .nav-link { font-size: 12.5px; letter-spacing: .06em; }
   .call { padding: 11px 18px; font-size: 12.5px; }
 }
 
 /* ---------- Tablet + Mobile: slide-down menu ---------- */
-@media (max-width: 1100px) {
+@media (max-width: 1250px) {
   .topbar { display: none; }
   .bar, .scrolled .bar { height: 72px; }
 

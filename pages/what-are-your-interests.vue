@@ -8,5 +8,6 @@ useHead({
 <template>
   <main>
     <InterestsSection heading="h1" />
+    <ConsultationTabs under-header />
   </main>
 </template>

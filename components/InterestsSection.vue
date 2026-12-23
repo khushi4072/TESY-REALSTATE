@@ -35,7 +35,7 @@ function openInterest(interest: string) {
 </script>
 
 <template>
-  <div ref="root" class="interests-page" :class="[{ 'full-screen': heading === 'h2' }, reveal]">
+  <div ref="root" class="interests-page" :class="[{ compact: heading === 'h2' }, reveal]">
     <section class="interests-hero">
       <div class="glow glow-one" aria-hidden="true"></div>
       <div class="glow glow-two" aria-hidden="true"></div>
@@ -92,10 +92,19 @@ function openInterest(interest: string) {
     linear-gradient(145deg, #08100b, #101710 55%, #070907);
 }
 
-/* home page: no site header here, so fill the whole screen */
-.full-screen,
-.full-screen .interests-hero {
-  min-height: 100dvh;
+/* home page: only as tall as its content, so Connect With Us follows closely */
+.compact,
+.compact .interests-hero {
+  min-height: 0;
+}
+
+.compact .interests-hero {
+  padding: 72px 0 40px;
+}
+
+/* room for the consultation tabs on both sides */
+@media (min-width: 769px) {
+  .interests-content { padding-inline: 56px; }
 }
 
 .interests-hero::before {
@@ -269,6 +278,7 @@ function openInterest(interest: string) {
 }
 
 @media (max-width: 520px) {
+  .interests-page,
   .interests-hero {
     min-height: auto;
   }
@@ -294,24 +304,26 @@ function openInterest(interest: string) {
     transition: none;
   }
 }
+@media (max-width: 768px) { .compact .interests-hero { padding: 56px 0 32px; } }
 .icon { display: none; }
 .wait .interest-badge { animation: none; opacity: 0; }
 
 @media (max-width: 600px) {
-  .interests-hero { padding: 44px 0 92px; }
-  .full-screen .interests-hero { min-height: 100dvh; }
-  .interests-title { margin: 10px auto 10px; font-size: clamp(2.3rem, 11vw, 3.1rem); letter-spacing: -.01em; }
+  .interests-hero { padding: 56px 0; }
+  .interests-content { padding-inline: 14px; }
+  .kicker { letter-spacing: .14em; }
+  .interests-title { margin: 10px auto 10px; font-size: clamp(2rem, 9.6vw, 3.1rem); letter-spacing: -.01em; }
   .intro { margin-bottom: 24px; font-size: .95rem; line-height: 1.5; }
-  .interest-grid { grid-template-columns: 1fr 1fr; gap: 10px; max-width: 350px; }
+  .interest-grid { grid-template-columns: 1fr 1fr; gap: 10px; max-width: 420px; }
   .interest-badge,
   .interest-badge:nth-child(4),
-  .interest-badge:nth-child(5) { grid-column: auto; min-height: 62px; justify-content: center; padding: 10px 10px 10px 52px; border-radius: 16px; }
-  .interest-badge:last-child { grid-column: span 2; justify-self: center; width: calc(50% + 30px); min-height: 62px; }
+  .interest-badge:nth-child(5) { grid-column: auto; min-height: 104px; justify-content: space-between; padding: 14px; border-radius: 16px; }
+  .interest-badge:last-child { grid-column: span 2; }
   .interest-badge strong { font-size: clamp(1.05rem, 5vw, 1.2rem); white-space: nowrap; }
   .interest-badge small, .arrow { display: none; }
   .interest-badge:active { transform: scale(.96); border-color: #e0bc70; background: linear-gradient(145deg, rgba(224,188,112,.34), rgba(255,255,255,.06)); }
   .number { display: none; }
-  .icon { position: absolute; top: 50%; left: 11px; display: block; box-sizing: border-box; width: 32px; height: 32px; padding: 7px; border-radius: 10px; transform: translateY(-50%); background: linear-gradient(135deg, #f3d678, #cf9b30); fill: none; stroke: #1d1405; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .icon { display: block; box-sizing: border-box; width: 36px; height: 36px; padding: 8px; border-radius: 10px; background: linear-gradient(135deg, #f3d678, #cf9b30); fill: none; stroke: #1d1405; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 }
 @media (prefers-reduced-motion: reduce) { .interest-badge { animation: none; } }
 </style>

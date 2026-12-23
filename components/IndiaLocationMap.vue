@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { Ref } from 'vue'
+
 type Location = {
   key: string
   name: string
@@ -15,12 +17,16 @@ const props = withDefaults(defineProps<{
   activeLoc: string | null
   // false holds the draw-in animation until the parent shows the map
   visible?: boolean
-  // on phones, drop the side labels so the map itself fills the width
+  // on phones, use bigger labels with the name only
   large?: boolean
 }>(), { visible: true, large: false })
 
 const phone = ref(false)
 const zoomed = computed(() => props.large && phone.value)
+// upright phones: a taller map, centred on the mainland (the north-east reaches the right edge), with only the active city labelled, so nothing covers the country
+const portrait = ref(false)
+const tall = computed(() => props.large && portrait.value)
+const stretch = computed(() => (tall.value ? 1.1 : 1))
 
 const emit = defineEmits<{
   focus: [key: string]
@@ -33,10 +39,13 @@ let observer: IntersectionObserver | null = null
 const SCALE = 14
 const PILL_W = 140
 const PILL_H = 38
+const PHONE_PILL_W = 102
+// label heights on phones, evenly spaced so each one is easy to tap
+const PHONE_LY: Record<string, number> = { delhi: 22, gurugram: 68, noida: 114, faridabad: 160 }
 
 const project = (lon: number, lat: number): [number, number] => [
   +((lon - 68) * SCALE).toFixed(1),
-  +((37.5 - lat) * SCALE).toFixed(1),
+  +((37.5 - lat) * SCALE * stretch.value).toFixed(1),
 ]
 
 const outline: [number, number][] = [
@@ -62,9 +71,12 @@ const indiaPath = computed(
 const markers = computed(() =>
   props.locations.map((location, i) => {
     const [x, y] = project(location.lon, location.lat)
-    const ax = location.side === 'right' ? location.lx : location.lx + PILL_W
-    const ay = location.ly + PILL_H / 2
-    return { ...location, x, y, ax, ay, i }
+    const w = zoomed.value ? PHONE_PILL_W : PILL_W
+    const lx = tall.value ? -56 : zoomed.value ? (location.side === 'left' ? 0 : 274) : location.lx
+    const ly = tall.value ? y - PILL_H / 2 : zoomed.value ? PHONE_LY[location.key] ?? location.ly : location.ly
+    const ax = !tall.value && location.side === 'right' ? lx : lx + w
+    const ay = ly + PILL_H / 2
+    return { ...location, x, y, lx, ly, w, ax, ay, i }
   }),
 )
 
@@ -90,20 +102,31 @@ function startObserver() {
   observer.observe(frame.value)
 }
 
+let queries: [MediaQueryList, Ref<boolean>][] = []
+const syncQueries = () => queries.forEach(([query, flag]) => { flag.value = query.matches })
+
 onMounted(() => {
-  phone.value = matchMedia('(max-width: 768px) and (orientation: portrait)').matches
+  queries = [
+    [matchMedia('(max-width: 768px) and (orientation: portrait), (max-height: 500px)'), phone],
+    [matchMedia('(max-width: 768px) and (orientation: portrait)'), portrait],
+  ]
+  syncQueries()
+  queries.forEach(([query]) => query.addEventListener('change', syncQueries))
   startObserver()
 })
 watch(() => props.visible, startObserver)
 
-onBeforeUnmount(() => observer?.disconnect())
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  queries.forEach(([query]) => query.removeEventListener('change', syncQueries))
+})
 </script>
 
 <template>
-  <div ref="frame" class="map-frame" :class="{ zoomed }">
+  <div ref="frame" class="map-frame" :class="{ zoomed, tall }">
     <div class="radar" aria-hidden="true"></div>
 
-    <svg :viewBox="zoomed ? '-6 2 424 416' : '-50 0 500 420'" class="india-svg" role="img" aria-label="Map of India showing VD Vanchers locations">
+    <svg :viewBox="tall ? '-62 0 474 456' : zoomed ? '-4 0 420 420' : '-50 0 500 420'" class="india-svg" role="img" aria-label="Map of India showing VD Vanchers locations">
       <defs>
         <pattern id="vd-dots" width="7" height="7" patternUnits="userSpaceOnUse">
           <circle cx="3.5" cy="3.5" r="0.9" fill="#c5a36a" />
@@ -120,7 +143,7 @@ onBeforeUnmount(() => observer?.disconnect())
       <ellipse cx="140" cy="190" rx="220" ry="200" fill="url(#vd-glow)" class="map-glow" />
 
       <g clip-path="url(#vd-india)">
-        <rect x="-50" y="0" width="500" height="420" fill="url(#vd-dots)" class="land-dots" />
+        <rect x="-50" y="0" width="500" height="462" fill="url(#vd-dots)" class="land-dots" />
       </g>
 
       <path :d="indiaPath" pathLength="1" class="india-outline" />
@@ -129,7 +152,7 @@ onBeforeUnmount(() => observer?.disconnect())
         <animateMotion :path="routePath" dur="5s" repeatCount="indefinite" />
       </circle>
 
-      <g v-if="!zoomed" class="leaders">
+      <g class="leaders">
         <line
           v-for="marker in markers"
           :key="`leader-${marker.key}`"
@@ -164,12 +187,12 @@ onBeforeUnmount(() => observer?.disconnect())
         <circle :cx="marker.x" :cy="marker.y" r="10" class="halo" />
         <circle :cx="marker.x" :cy="marker.y" r="4.5" class="core" />
 
+        <rect :x="marker.lx" :y="marker.ly" :width="marker.w" :height="PILL_H" :rx="zoomed ? 8 : 3" class="pill" />
         <template v-if="!zoomed">
-          <rect :x="marker.lx" :y="marker.ly" :width="PILL_W" :height="PILL_H" rx="3" class="pill" />
           <text :x="marker.lx + 12" :y="marker.ly + 16" class="pill-name">{{ marker.name }}</text>
           <text :x="marker.lx + 12" :y="marker.ly + 30" class="pill-note">{{ marker.note }}</text>
         </template>
-        <text v-else :x="marker.x + 18" :y="marker.y + 7" class="zoom-name">{{ marker.name }}</text>
+        <text v-else :x="marker.lx + marker.w / 2" :y="marker.ly + 26" class="pill-name zoom-name">{{ marker.name }}</text>
       </g>
     </svg>
 
@@ -281,13 +304,13 @@ onBeforeUnmount(() => observer?.disconnect())
 .loc:focus { outline: none; }
 .loc:focus-visible .pill { stroke: #fff8cb; stroke-width: 2; }
 
-/* phones: only the active location is named, beside its pin */
-.zoom-name { font-size: 23px; font-weight: 700; fill: #f8d978; stroke: #0d140f; stroke-width: 5px; paint-order: stroke; opacity: 0; transition: opacity .3s; pointer-events: none; }
-.loc.on .zoom-name { opacity: 1; }
 .zoomed .loc.on .core { fill: #fff2c4; }
 
 .pill-name { font-size: 12.5px; font-weight: 700; fill: #f4f1ea; letter-spacing: 0.02em; }
 .pill-note { font-size: 9.5px; fill: #a8a08f; }
+.tall .loc:not(.on) :is(.pill, .pill-name) { display: none; }
+.tall .leader:not(.on) { display: none; }
+.zoom-name { font-size: 17px; text-anchor: middle; }
 
 .map-legend {
   display: flex;
